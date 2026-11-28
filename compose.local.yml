@@ -2,8 +2,10 @@
 # (scripts/local-setup.sh does this). The server's .env never sets it, so server behavior is unchanged.
 services:
   astro-dev:
+    environment:
+      ALLOWED_HOSTS: Thiagos-MacBook-Pro.local,thiagos-macbook-pro.local
     ports: !override
-      - 127.0.0.1:${DEV_ASTRO_PORT}:3033
+      - "[::]:${DEV_ASTRO_PORT}:3033" # - 0.0.0.0:${DEV_ASTRO_PORT}:3033
 
   abcwpdev:
     environment:
