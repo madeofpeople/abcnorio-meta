@@ -7,7 +7,6 @@
 set -euo pipefail
 
 META_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-WORKER_SOURCE="${META_DIR}/wp/bootstrap/worker.php"
 HEADLESS_THEME_SOURCE_DIR="${META_DIR}/wp/bootstrap/headless-theme"
 BEDROCK_VERSION="1.31.0"
 
@@ -90,11 +89,6 @@ PHP
         cp "$bedrock_dir/.env.example" "$bedrock_dir/.env"
         echo "[${env}] created .env from .env.example"
         echo "[${env}] !! fill in ${bedrock_dir}/.env with DB credentials, WP_HOME, and salts before starting the stack"
-    fi
-
-    if [ ! -s "$bedrock_dir/web/worker.php" ]; then
-        cp "$WORKER_SOURCE" "$bedrock_dir/web/worker.php"
-        echo "[${env}] seeded web/worker.php"
     fi
 
     echo "[${env}] done"
