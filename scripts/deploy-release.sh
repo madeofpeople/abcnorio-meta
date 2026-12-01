@@ -7,6 +7,11 @@ ENV_FILE="$META_DIR/.env"
 TARGET="${1:?Usage: scripts/deploy-release.sh <target> <release_id>}"
 RELEASE_ID="${2:-}"
 
+if [[ "$TARGET" != "production" && "$TARGET" != "preview" ]]; then
+  echo "Invalid target: $TARGET (expected: preview|production)" >&2
+  exit 1
+fi
+
 if [[ -z "${ASTRO_BUILD_TRIGGER_SECRET:-}" ]]; then
   if [[ ! -f "$ENV_FILE" ]]; then
     echo "ERROR: Missing required env file: $ENV_FILE" >&2
@@ -21,7 +26,7 @@ fi
 ORCHESTRATOR_PORT="${ORCHESTRATOR_PORT:-4011}"
 ORCHESTRATOR_CONTAINER="${ORCHESTRATOR_CONTAINER:-deploy-orchestrator}"
 
-if [[ "$TARGET" == "production" && -z "$RELEASE_ID" ]]; then
+if [[ -z "$RELEASE_ID" ]]; then
   fetch_status() {
     docker exec "$ORCHESTRATOR_CONTAINER" curl -sf \
       -H "Authorization: Bearer ${ASTRO_BUILD_TRIGGER_SECRET}" \
@@ -49,7 +54,7 @@ process.stdin.on("end", () => {
     -X POST "http://localhost:${ORCHESTRATOR_PORT}/promote-staging" \
     -H "Authorization: Bearer ${ASTRO_BUILD_TRIGGER_SECRET}" \
     -H "Content-Type: application/json" \
-    -d '{}')"
+    -d "{\"target\":\"${TARGET}\"}")"
   printf '%s\n' "$response"
   promoted_sha="$(printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const j=JSON.parse(s);process.stdout.write(String(j?.data?.source_commit_sha||""));});')"
   [[ "$promoted_sha" =~ ^[a-f0-9]{40}$ ]] || {
@@ -69,14 +74,14 @@ process.stdin.on("end", () => {
     current_exit="$(status_field "$current_status" exitCode)"
     current_message="$(status_field "$current_status" message)"
 
-    if [[ "$current_target" == "production" && -n "$current_started" && "$current_started" != "$before_started" ]]; then
+    if [[ "$current_target" == "$TARGET" && -n "$current_started" && "$current_started" != "$before_started" ]]; then
       case "$current_state" in
         done)
-          echo "Production promotion completed from staged commit."
+          echo "$TARGET promotion completed from staged commit."
           exit 0
           ;;
         failed)
-          echo "Production promotion failed (exit ${current_exit:-unknown}): ${current_message:-no details}" >&2
+          echo "$TARGET promotion failed (exit ${current_exit:-unknown}): ${current_message:-no details}" >&2
           exit 1
           ;;
       esac
@@ -84,13 +89,7 @@ process.stdin.on("end", () => {
     sleep "$poll_interval"
   done
 
-  echo "Timed out waiting for production promotion after ${max_wait}s." >&2
-  exit 1
-fi
-
-if [[ -z "$RELEASE_ID" ]]; then
-  echo "Usage: scripts/deploy-release.sh <target> <release_id>" >&2
-  echo "Use 'just frontend deploy production' to promote the commit currently running on healthy staging." >&2
+  echo "Timed out waiting for $TARGET promotion after ${max_wait}s." >&2
   exit 1
 fi
 

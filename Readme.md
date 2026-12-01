@@ -37,6 +37,7 @@ Internet
    │                                                  │
    ├──▶ astro          (SSR dev)                      │
    ├──▶ astro-staging  (SSR staging)                  │
+   ├──▶ astro-preview  (snapshot SSR)                 │
    ├──▶ web            (static prod/preview/docs)     │
    ├──▶ abcwpdev       (WP admin/REST, dev)           │
    └──▶ abcwpstaging   (WP admin/REST, staging)       │
@@ -45,7 +46,8 @@ deploy-orchestrator (:4011) ◀── trigger (bearer) -────┘
    │  └── build queue (in-memory, 1 at a time)
    │       ├── astro container: npm run build:site
    │       ├── web/static/prod/client (static prod served by web)
-   │       └── web/static/prod/.ssr (prod SSR runtime mounted by astro-prod)
+   │       ├── web/static/prod/.ssr (prod SSR runtime mounted by astro-prod)
+   │       └── web/static/preview/.ssr (preview SSR runtime mounted by astro-preview)
    │
 abcwpdev / abcwpstaging
    └── MariaDB (shared container, separate DBs)
@@ -54,11 +56,13 @@ Host:
    └── fail2ban (systemd) — protects SSH and watches host-mounted Caddy access logs for repeated WP login failures
 ```
 
+Preview uses its own build snapshot for SSR endpoints, including event filters and search.
+
 Networks:
 - `abcnorio_net_web` (external): 
   - `proxy`, `web`
 - `abcnorio_net_proxy` (external):
-  - `proxy`, `astro-dev`, `astro-staging`, `astro-prod`, `abcwpdev`, `abcwpstaging`
+  - `proxy`, `astro-dev`, `astro-staging`, `astro-prod`, `astro-preview`, `abcwpdev`, `abcwpstaging`
 - `abcnorio_net_orchestrator` (managed by compose):
   - `deploy-orchestrator`, `astro-dev`, `astro-staging`, `abcwpdev`, `abcwpstaging`
 - `abcnorio_net_db` (managed by compose): database clients only

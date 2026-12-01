@@ -23,4 +23,4 @@ fi
 
 echo "Invoking orchestrator warm-cache script for $HOST"
 cd "$META_DIR"
-docker compose exec -T -e PRODUCTION_HOST="$HOST" deploy-orchestrator bash /orchestrator/scripts/warm-cache.sh
+docker compose exec -T deploy-orchestrator bash /orchestrator/scripts/warm-cache.sh "$HOST"

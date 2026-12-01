@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 usage() {
-  echo "Usage: just stack up|down|restart|rebuild|logs [dev|staging|production|shared [role]]" >&2
+  echo "Usage: just stack up|down|restart|rebuild|logs [dev|staging|preview|production|shared [role]]" >&2
   exit 1
 }
 [[ $# -ge 1 && $# -le 3 ]] || usage
@@ -21,6 +21,7 @@ case "$environment:$role" in
   staging:) services=(astro-staging abcwpstaging) ;;
   staging:frontend) services=(astro-staging) ;;
   staging:cms) services=(abcwpstaging) ;;
+  preview:|preview:frontend) services=(astro-preview) ;;
   production:|production:frontend) services=(astro-prod) ;;
   shared:) services=(proxy web mariadb deploy-orchestrator) ;;
   shared:proxy) services=(proxy) ;;

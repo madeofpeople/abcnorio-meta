@@ -12,6 +12,25 @@ x-astro-env: &astro-env
   STAGING_CMS: ${DOMAIN_STAGING_CMS}
   FORMS_MIN_SUBMIT_MS: ${FORMS_MIN_SUBMIT_MS:-2500}
 
+x-release-ssr: &release-ssr
+  build:
+    context: ${ASTRO_HOST_ROOT}
+    dockerfile: prod-ssr/Dockerfile
+    args:
+      SHARED_GID: ${PROJECT_GID}
+      SHARED_GROUP: ${PROJECT_GROUP}
+  user: node
+  restart: always
+  mem_limit: 192m
+  healthcheck:
+    test: ["CMD-SHELL", "wget -qO- 'http://127.0.0.1:3033/search/api?q=health' >/dev/null 2>&1"]
+    interval: 30s
+    timeout: 5s
+    retries: 3
+    start_period: 30s
+  networks:
+    - abcnorio_net_proxy
+
 services:
   proxy:
     image: caddy:2.11.2-alpine
@@ -133,29 +152,21 @@ services:
         - abcnorio_net_proxy
         - abcnorio_net_orchestrator
   astro-prod:
-    build:
-      context: ${ASTRO_HOST_ROOT}
-      dockerfile: prod-ssr/Dockerfile
-      args:
-        SHARED_GID: ${PROJECT_GID}
-        SHARED_GROUP: ${PROJECT_GROUP}
+    <<: *release-ssr
     container_name: astro-prod
-    user: node
-    restart: always
-    mem_limit: 192m
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- 'http://127.0.0.1:3033/search/api?q=health' >/dev/null 2>&1"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
     environment:
       MODE: production
       PRODUCTION_FRONTEND_URL: https://${DOMAIN_PRODUCTION}/
     volumes:
       - ${STATIC_SERVER_SITE_DIR}/prod/.ssr:/app/
-    networks:
-      - abcnorio_net_proxy
+  astro-preview:
+    <<: *release-ssr
+    container_name: astro-preview
+    environment:
+      MODE: preview
+      PREVIEW_FRONTEND_URL: https://${DOMAIN_PREVIEW}/
+    volumes:
+      - ${STATIC_SERVER_SITE_DIR}/preview/.ssr:/app/
   web:
     image: caddy:2.11-alpine
     container_name: web
@@ -249,7 +260,7 @@ services:
       DEV_DB_PASSWORD: ${DEV_DB_PASSWORD}
       DB_PREFIX: ${DB_PREFIX}
     command: >
-      bash -lc "umask 0002 && mkdir -p /shared/static/prod /shared/static/prod/.ssr /shared/static/preview /shared/static/uploads /astro-build/site-frontend /astro-build/staging-site-frontend /astro-build/staging-releases /astro-build/build-archives /astro-build/build-archives/media /astro-build/build-archives/static-backup && cd /orchestrator && node index.mjs"
+      bash -lc "umask 0002 && mkdir -p /shared/static/prod /shared/static/prod/.ssr /shared/static/preview /shared/static/preview/.ssr /shared/static/uploads /astro-build/site-frontend /astro-build/staging-site-frontend /astro-build/staging-releases /astro-build/build-archives /astro-build/build-archives/media /astro-build/build-archives/static-backup && cd /orchestrator && node index.mjs"
     volumes:
       - ${ORCHESTRATOR_HOST_DIR}:/orchestrator/:ro
       - ${ASTRO_HOST_ROOT}:/astro-repo/:ro

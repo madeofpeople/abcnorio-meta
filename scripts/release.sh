@@ -28,7 +28,7 @@ case "$target" in
     ;;
   preview)
     [[ $# -eq 0 ]] || { echo "Usage: just release preview" >&2; exit 1; }
-    ABCNORIO_PREVIEW_STAGING=1 bash scripts/trigger-build.sh preview
+    bash scripts/deploy-release.sh preview
     ;;
   production)
     [[ $# -eq 0 ]] || { echo "Usage: just release production" >&2; exit 1; }
