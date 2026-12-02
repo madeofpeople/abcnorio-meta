@@ -50,6 +50,7 @@ process.stdin.on("end", () => {
 
   before_status="$(fetch_status)"
   before_started="$(status_field "$before_status" started)"
+  log_since="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
   response="$(docker exec "$ORCHESTRATOR_CONTAINER" curl -sf \
     -X POST "http://localhost:${ORCHESTRATOR_PORT}/promote-staging" \
     -H "Authorization: Bearer ${ASTRO_BUILD_TRIGGER_SECRET}" \
@@ -63,10 +64,30 @@ process.stdin.on("end", () => {
   }
   echo "promoting_staging_sha=$promoted_sha"
 
+  docker logs --follow --since "$log_since" "$ORCHESTRATOR_CONTAINER" &
+  log_pid=$!
+  cleanup_logs() {
+    if [[ -n "$log_pid" ]]; then
+      if kill -0 "$log_pid" 2>/dev/null; then
+        kill "$log_pid" 2>/dev/null || :
+      fi
+      wait "$log_pid" 2>/dev/null || :
+    fi
+  }
+  trap cleanup_logs EXIT
+
   poll_interval="${POLL_INTERVAL_SECONDS:-2}"
   max_wait="${MAX_WAIT_SECONDS:-3600}"
   started_at="$SECONDS"
   while (( SECONDS - started_at < max_wait )); do
+    if [[ -n "$log_pid" ]] && ! kill -0 "$log_pid" 2>/dev/null; then
+      if wait "$log_pid"; then
+        echo "Warning: orchestrator log stream ended; still waiting for deployment status." >&2
+      else
+        echo "Warning: orchestrator log stream failed; still waiting for deployment status." >&2
+      fi
+      log_pid=""
+    fi
     current_status="$(fetch_status)"
     current_state="$(status_field "$current_status" status)"
     current_target="$(status_field "$current_status" target)"
