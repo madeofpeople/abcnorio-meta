@@ -1,0 +1,6 @@
+FROM caddy:2-builder AS builder
+RUN xcaddy build --output /usr/bin/caddy --with github.com/ueffel/caddy-brotli
+FROM caddy:2
+COPY --from=builder /usr/bin/caddy /usr/bin/caddy
+EXPOSE 80 443 443/udp
+CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

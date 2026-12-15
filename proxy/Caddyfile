@@ -31,11 +31,11 @@ localhost {
             }
         }
     }
-
 }
 
 # Static Site - web
 {$DOMAIN_PRODUCTION} {
+	encode gzip br
     @health path /_healthz
     respond @health "ok:abcnorio" 200
     import release_ssr astro-prod:3033
@@ -44,6 +44,7 @@ localhost {
 
 # Wordpress - staging
 {$DOMAIN_WP_STAGING} {
+	encode gzip br
     # Health check
     @health path /_healthz
     respond @health "ok:abcwp" 200
@@ -71,6 +72,7 @@ localhost {
 
 # Wordpress - dev
 {$DOMAIN_WP_DEV} {
+	encode gzip br
     @blocked_ips {
         remote_ip 140.213.5.0/24 # this ip tried to hack our service!
     }
@@ -103,6 +105,7 @@ localhost {
 
 # Frontend - dev (SSR via Astro dev server for instant previews)
 {$DOMAIN_DEV} {
+	encode gzip br
     @health path /_healthz
     respond @health "ok:dev" 200
 
@@ -118,6 +121,7 @@ localhost {
 
 # Frontend - staging
 {$DOMAIN_STAGING} {
+	encode gzip br
     @health path /_healthz
     respond @health "ok:staging" 200
 
@@ -133,6 +137,7 @@ localhost {
 
 # Static Site - preview
 {$DOMAIN_PREVIEW} {
+	encode gzip br
     @health path /_healthz
     respond @health "ok:preview" 200
 
@@ -142,6 +147,7 @@ localhost {
 
 # Starlight docs
 {$DOMAIN_DOCS} {
+	encode gzip br
     @health path /_healthz
     respond @health "ok:docs" 200
 

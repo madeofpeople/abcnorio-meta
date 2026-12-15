@@ -33,7 +33,9 @@ x-release-ssr: &release-ssr
 
 services:
   proxy:
-    image: caddy:2.11.2-alpine
+    build:
+      context: .
+      dockerfile: proxy/Dockerfile.caddy-brotli
     container_name: proxy
     restart: always
     mem_limit: 96m
@@ -59,7 +61,7 @@ services:
   astro-dev:
     profiles:
       - dev
-    build: 
+    build:
       context: ${ASTRO_HOST_ROOT}
       dockerfile: Dockerfile
       args:
@@ -89,7 +91,7 @@ services:
       DEV_SEARCH_API: ${DEV_SEARCH_API}
       STAGING_SEARCH_API: ${STAGING_SEARCH_API}
       FORMS_SUBMIT_ENDPOINT: ${DOMAIN_DEV_CMS}wp-json/abcnorio/v1/forms/submit
-    ports: 
+    ports:
       - 127.0.0.1:3033:3033
     volumes:
       - ${ASTRO_SITE_DIR}:/app/
@@ -281,7 +283,7 @@ services:
       - abcnorio_net_orchestrator
       - abcnorio_net_db
   abcwpstaging:
-    build: 
+    build:
       context: ${STAGING_HOST_ROOT}
       dockerfile: ../Dockerfile
       args:
@@ -343,7 +345,7 @@ services:
   abcwpdev:
     profiles:
       - dev
-    build: 
+    build:
       context: ${DEV_HOST_ROOT}
       dockerfile: ../Dockerfile
       args:
