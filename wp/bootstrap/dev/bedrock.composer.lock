@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ccdde248f8a6b44f3d1d56356f9db5bb",
+    "content-hash": "28285521d58f69c7d012b87e51be205b",
     "packages": [
         {
             "name": "automattic/vip-block-data-api",
@@ -602,7 +602,7 @@
         },
         {
             "name": "roots/wordpress",
-            "version": "7.1.4",
+            "version": "7.1.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/roots/wordpress.git",
@@ -633,7 +633,7 @@
             ],
             "support": {
                 "issues": "https://github.com/roots/wordpress/issues",
-                "source": "https://github.com/roots/wordpress/tree/7.1.4"
+                "source": "https://github.com/roots/wordpress/tree/7.1.5"
             },
             "funding": [
                 {
@@ -712,23 +712,23 @@
         },
         {
             "name": "roots/wordpress-no-content",
-            "version": "7.1.4",
+            "version": "7.1.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WordPress/WordPress.git",
-                "reference": "7.1.4"
+                "reference": "7.1.5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://downloads.w.org/release/wordpress-7.1.4-no-content.zip",
-                "reference": "7.1.4",
-                "shasum": "1dd4bfa7b13dec725c0062a3fb62ba0536cb8699"
+                "url": "https://downloads.w.org/release/wordpress-7.1.5-no-content.zip",
+                "reference": "7.1.5",
+                "shasum": "360c3644ce4e382e254aa4f0c1e56d5082efe2ff"
             },
             "require": {
                 "php": ">= 7.4"
             },
             "provide": {
-                "wordpress/core-implementation": "7.1.4"
+                "wordpress/core-implementation": "7.1.5"
             },
             "suggest": {
                 "ext-curl": "Performs remote request operations.",
@@ -779,7 +779,7 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-10-28T17:15:58+00:00"
+            "time": "2026-11-18T17:13:39+00:00"
         },
         {
             "name": "roots/wp-config",
@@ -1305,15 +1305,15 @@
         },
         {
             "name": "wp-plugin/advanced-custom-fields",
-            "version": "6.8.11",
+            "version": "6.8.10",
             "source": {
                 "type": "svn",
                 "url": "https://plugins.svn.wordpress.org/advanced-custom-fields/",
-                "reference": "tags/6.8.11"
+                "reference": "tags/6.8.10"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://downloads.wordpress.org/plugin/advanced-custom-fields.6.8.11.zip"
+                "url": "https://downloads.wordpress.org/plugin/advanced-custom-fields.6.8.10.zip"
             },
             "require": {
                 "composer/installers": "~1.0|~2.0"
@@ -1332,19 +1332,19 @@
                 "issues": "https://wordpress.org/support/plugin/advanced-custom-fields",
                 "source": "https://plugins.svn.wordpress.org/advanced-custom-fields"
             },
-            "time": "2026-11-02T17:51:52+00:00"
+            "time": "2026-09-29T13:03:58+00:00"
         },
         {
             "name": "wp-plugin/fluent-smtp",
-            "version": "2.4.5",
+            "version": "2.4.1",
             "source": {
                 "type": "svn",
                 "url": "https://plugins.svn.wordpress.org/fluent-smtp/",
-                "reference": "tags/2.4.5"
+                "reference": "tags/2.4.1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://downloads.wordpress.org/plugin/fluent-smtp.2.4.5.zip"
+                "url": "https://downloads.wordpress.org/plugin/fluent-smtp.2.4.1.zip"
             },
             "require": {
                 "composer/installers": "~1.0|~2.0"
@@ -1363,7 +1363,7 @@
                 "issues": "https://wordpress.org/support/plugin/fluent-smtp",
                 "source": "https://plugins.svn.wordpress.org/fluent-smtp"
             },
-            "time": "2026-11-04T13:15:11+00:00"
+            "time": "2026-09-29T13:03:58+00:00"
         },
         {
             "name": "wp-plugin/login-as-user",
@@ -1428,16 +1428,16 @@
             "time": "2026-09-29T13:03:58+00:00"
         },
         {
-            "name": "wp-plugin/quiet-link-checker",
-            "version": "1.0.0",
+            "name": "wp-plugin/svg-support",
+            "version": "2.6.4",
             "source": {
                 "type": "svn",
-                "url": "https://plugins.svn.wordpress.org/quiet-link-checker/",
-                "reference": "tags/1.0.0"
+                "url": "https://plugins.svn.wordpress.org/svg-support/",
+                "reference": "tags/2.6.4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://downloads.wordpress.org/plugin/quiet-link-checker.1.0.0.zip"
+                "url": "https://downloads.wordpress.org/plugin/svg-support.2.6.4.zip"
             },
             "require": {
                 "composer/installers": "~1.0|~2.0"
@@ -1446,17 +1446,17 @@
             "notification-url": "https://wp-packages.org/downloads",
             "authors": [
                 {
-                    "name": "andres0547"
+                    "name": "Benbodhi"
                 }
             ],
-            "description": "Lightweight broken link checker that runs 100% on your own server. No account, no cloud, no tracking, and it won't slow your site down.",
-            "homepage": "https://wordpress.org/plugins/quiet-link-checker/",
+            "description": "Securely upload SVG files to your media library, with built-in sanitization and advanced features for styling and animation.",
+            "homepage": "http://wordpress.org/plugins/svg-support/",
             "support": {
-                "changelog": "https://wordpress.org/plugins/quiet-link-checker/#developers",
-                "issues": "https://wordpress.org/support/plugin/quiet-link-checker",
-                "source": "https://plugins.svn.wordpress.org/quiet-link-checker"
+                "changelog": "https://wordpress.org/plugins/svg-support/#developers",
+                "issues": "https://wordpress.org/support/plugin/svg-support",
+                "source": "https://plugins.svn.wordpress.org/svg-support"
             },
-            "time": "2026-10-27T17:05:11+00:00"
+            "time": "2026-11-14T09:12:41+00:00"
         }
     ],
     "packages-dev": [
@@ -5543,5 +5543,5 @@
         "php": ">=8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }
