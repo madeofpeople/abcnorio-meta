@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e066e3494662a73d40a009d7fceff68e",
+    "content-hash": "cac000f4b3b5688d979732a6e95e21c8",
     "packages": [
         {
             "name": "automattic/vip-block-data-api",
@@ -270,11 +270,11 @@
         },
         {
             "name": "madeofpeople/abcnorio-func",
-            "version": "1.20.0",
+            "version": "1.21.0",
             "dist": {
                 "type": "tar",
-                "url": "../../plugin-artifacts/abcnorio-func-1.20.0.tar.gz",
-                "shasum": "29fefcdac87768bce9f1cf3644c3a9076fa4aed6"
+                "url": "../../plugin-artifacts/abcnorio-func-1.21.0.tar.gz",
+                "shasum": "3dda2381c0bdd83657428417380aae732ae1beb7"
             },
             "require": {
                 "php": "^8.3"
