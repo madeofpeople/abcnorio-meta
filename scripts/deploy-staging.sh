@@ -261,11 +261,17 @@ done
 push_completed_at="$(date +%s)"
 echo "timing_push_seconds=$((push_completed_at - started_at))"
 
+echo "[1/5] Starting astro-staging..."
 start_staging
+
+echo "[2/5] Waiting for astro-staging health..."
 wait_for_staging_health
+
+echo "[3/5] Verifying astro-staging mount..."
 assert_staging_mount
 staging_stopped=0
 
+echo "[4/5] Running staging verification via deploy-orchestrator..."
 verify_curl_status=0
 verify_response="$(docker exec deploy-orchestrator curl -sS \
     -w '\nHTTP_STATUS:%{http_code}' \
@@ -288,6 +294,7 @@ if [[ "$verify_http_status" != "200" ]]; then
     exit 1
 fi
 
+echo "[5/5] Checking postflight deployment status and plugin artifacts..."
 staging_healthy_at="$(date +%s)"
 echo "timing_unavailable_seconds=$((staging_healthy_at - cutover_started_at))"
 
