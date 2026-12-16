@@ -189,7 +189,7 @@ process.stdin.on("data", (c) => (data += c));
 process.stdin.on("end", () => {
   try {
     const parsed = JSON.parse(data);
-        const value = parsed?.data?.push?.[process.argv[1]];
+        const value = parsed?.[process.argv[1]];
     if (value === null || value === undefined) {
       process.stdout.write("");
       return;
@@ -203,10 +203,10 @@ process.stdin.on("end", () => {
 }
 
 trigger_response="$(docker exec deploy-orchestrator curl -sf \
-    -X POST "http://localhost:4011/dev-tools/push-to-staging" \
+    -X POST "http://localhost:4011/status" \
     -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
     -H "Content-Type: application/json" \
-    -d '{}')"
+    -d '{}')
 
 echo "push trigger response: $trigger_response"
 echo "waiting for push completion..."
@@ -216,7 +216,7 @@ started_at="$(date +%s)"
 while true; do
     status_json="$(docker exec deploy-orchestrator curl -sf \
         -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
-        "http://localhost:4011/dev-tools/status")"
+        "http://localhost:4011/status")"
 
     push_status="$(extract_push_field "$status_json" status)"
     push_message="$(extract_push_field "$status_json" message)"
@@ -277,7 +277,7 @@ echo "[4/5] Running staging verification via deploy-orchestrator..."
 verify_curl_status=0
 verify_response="$(docker exec deploy-orchestrator curl -sS \
     -w '\nHTTP_STATUS:%{http_code}' \
-    -X POST "http://localhost:4011/dev-tools/verify-staging" \
+    -X POST "http://localhost:4011/verify-staging" \
     -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
     -H "Content-Type: application/json" \
     -d '{}')" || verify_curl_status=$?
