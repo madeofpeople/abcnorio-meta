@@ -96,7 +96,13 @@ assert_deployment_status_contract "preflight" "$DEPLOYMENT_STATUS_PATH"
 staging_stopped=0
 start_staging() {
     echo "starting astro-staging..."
-    docker compose up -d --no-deps --force-recreate astro-staging >/dev/null
+    if ! docker compose up -d --no-deps --force-recreate astro-staging; then
+        echo "error: docker compose up failed for astro-staging" >&2
+        echo "--- astro-staging logs (last 120 lines) ---" >&2
+        docker compose logs --tail=120 astro-staging >&2 || true
+        echo "--- end logs ---" >&2
+        exit 1
+    fi
 }
 
 assert_staging_mount() {
@@ -120,7 +126,7 @@ wait_for_staging_health() {
 
     while (( SECONDS < deadline )); do
         local status
-        status="$(docker inspect --format '{{if .State.Running}}{{if .State.Health}}{{.State.Health.Status}}{{else}}running{{end}}{{else}}stopped{{end}}' astro-staging 2>/dev/null || true)"
+        status="$(docker inspect --format '{{if .State.Running}}{{if .State.Health}}{{.State.Health.Status}}{{else}}running{{end}}{{else}}{{.State.Status}}{{end}}' astro-staging 2>/dev/null || true)"
 
         case "$status" in
             healthy|running)
@@ -129,6 +135,9 @@ wait_for_staging_health() {
                 ;;
             starting)
                 echo "astro-staging status: starting"
+                ;;
+            restarting)
+                echo "astro-staging status: restarting (waiting for restart to complete)"
                 ;;
             unhealthy|stopped|exited|dead)
                 echo "astro-staging status: $status"
@@ -142,7 +151,9 @@ wait_for_staging_health() {
     done
 
     echo "error: astro-staging did not become healthy within ${MAX_WAIT_SECONDS}s" >&2
+    echo "--- astro-staging logs (last 120 lines) ---" >&2
     docker compose logs --tail=120 astro-staging >&2 || true
+    echo "--- end logs ---" >&2
     return 1
 }
 
@@ -156,7 +167,10 @@ trap cleanup EXIT
 cutover_started_at="$(date +%s)"
 echo "stopping astro-staging for cutover..."
 if docker inspect astro-staging >/dev/null 2>&1; then
-    docker compose stop astro-staging >/dev/null
+    # Use kill instead of stop to ensure clean termination, especially if container is in restart loop
+    docker compose kill astro-staging >/dev/null
+    # Brief wait to ensure container is fully stopped before recreate
+    sleep 2
     staging_stopped=1
 else
     echo "astro-staging has not been created yet; first deployment will create it"
