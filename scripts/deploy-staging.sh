@@ -94,6 +94,7 @@ DEPLOYMENT_STATUS_PATH="${archive_dir%/}/deployment-status.json"
 assert_deployment_status_contract "preflight" "$DEPLOYMENT_STATUS_PATH"
 
 staging_stopped=0
+staging_health_ok=0
 start_staging() {
     echo "starting astro-staging..."
     if ! docker compose up -d --no-deps --force-recreate astro-staging; then
@@ -158,7 +159,8 @@ wait_for_staging_health() {
 }
 
 cleanup() {
-    if [ "$staging_stopped" -eq 1 ]; then
+    if [ "$staging_stopped" -eq 1 ] && [ "$staging_health_ok" -ne 1 ]; then
+        echo "cleanup: restarting astro-staging after failed deployment" >&2
         start_staging
     fi
 }
