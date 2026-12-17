@@ -250,14 +250,31 @@ staging_stopped=0
 # confirm the deployed source matches the recorded deployment.
 # The file lives in the host-mounted dir that astro-staging exposes at /app/,
 # which the orchestrator sees as /astro-build/staging-site-frontend/.
+# The source commit SHA must match what the orchestrator has recorded for the
+# staging deployment, so we fetch it from /status rather than the local branch.
 provenance_file="${staging_frontend_dir}/.staging-provenance.json"
 if [[ ! -f "$provenance_file" ]]; then
-    staging_sha="$(git -C "$ASTRO_DIR" rev-parse refs/heads/staging 2>/dev/null || true)"
+    staging_status="$(docker exec deploy-orchestrator curl -sS \
+        -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
+        "http://localhost:4011/status")"
+    staging_sha="$(printf '%s' "$staging_status" | node -e '
+let data = "";
+process.stdin.on("data", (c) => (data += c));
+process.stdin.on("end", () => {
+  try {
+    const parsed = JSON.parse(data);
+    const sha = parsed?.data?.envs?.staging?.stagingDeployment?.sourceCommitSha;
+    process.stdout.write(sha || "");
+  } catch {
+    process.stdout.write("");
+  }
+});
+')"
     if [[ -n "$staging_sha" ]]; then
         echo "{\"sourceCommitSha\":\"$staging_sha\"}" > "$provenance_file"
         echo "Wrote staging provenance: $staging_sha"
     else
-        echo "warning: could not resolve staging commit SHA; verify-staging may fail" >&2
+        echo "warning: could not resolve staging commit SHA from orchestrator; verify-staging may fail" >&2
     fi
 fi
 
