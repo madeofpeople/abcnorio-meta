@@ -203,7 +203,7 @@ process.stdin.on("end", () => {
 }
 
 trigger_response="$(docker exec deploy-orchestrator curl -sf \
-    -X POST "http://localhost:4011/status" \
+    -X POST "http://localhost:4011/trigger" \
     -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
     -H "Content-Type: application/json" \
     -d '{}')"
@@ -216,7 +216,7 @@ started_at="$(date +%s)"
 while true; do
     status_json="$(docker exec deploy-orchestrator curl -sf \
         -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
-        "http://localhost:4011/trigger")"
+        "http://localhost:4011/status")"
 
     push_status="$(extract_push_field "$status_json" status)"
     push_message="$(extract_push_field "$status_json" message)"
