@@ -251,25 +251,25 @@ staging_stopped=0
 # The file lives in the host-mounted dir that astro-staging exposes at /app/,
 # which the orchestrator sees as /astro-build/staging-site-frontend/.
 # The source commit SHA must match what the orchestrator has recorded for the
-# staging deployment, so we fetch it from /status rather than the local branch.
+# staging deployment. GET /status returns only getRuntimeState() (status/target/
+# started/finished/exitCode/message) — it does not expose envs.staging, so we
+# read the SHA directly from the deployment status file instead.
 provenance_file="${staging_frontend_dir}/.staging-provenance.json"
 if [[ ! -f "$provenance_file" ]]; then
-    staging_status="$(docker exec deploy-orchestrator curl -sS \
-        -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
-        "http://localhost:4011/status")"
-    staging_sha="$(printf '%s' "$staging_status" | node -e '
-let data = "";
-process.stdin.on("data", (c) => (data += c));
-process.stdin.on("end", () => {
-  try {
-    const parsed = JSON.parse(data);
-    const sha = parsed?.data?.envs?.staging?.stagingDeployment?.sourceCommitSha;
-    process.stdout.write(sha || "");
-  } catch {
-    process.stdout.write("");
-  }
-});
-')"
+    if [[ ! -f "$DEPLOYMENT_STATUS_PATH" ]]; then
+        echo "error: deployment status file not found at ${DEPLOYMENT_STATUS_PATH}" >&2
+        exit 1
+    fi
+    staging_sha="$(node -e '
+const fs = require("fs");
+try {
+  const status = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  const sha = status?.envs?.staging?.stagingDeployment?.sourceCommitSha || "";
+  process.stdout.write(sha);
+} catch {
+  process.stdout.write("");
+}
+' "$DEPLOYMENT_STATUS_PATH")"
     if [[ -n "$staging_sha" ]]; then
         echo "{\"sourceCommitSha\":\"$staging_sha\"}" > "$provenance_file"
         echo "Wrote staging provenance: $staging_sha"
