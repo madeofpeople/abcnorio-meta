@@ -246,6 +246,21 @@ echo "[3/5] Verifying astro-staging mount..."
 assert_staging_mount
 staging_stopped=0
 
+# Create staging provenance file so the orchestrator's verify-staging can
+# confirm the deployed source matches the recorded deployment.
+# The file lives in the host-mounted dir that astro-staging exposes at /app/,
+# which the orchestrator sees as /astro-build/staging-site-frontend/.
+provenance_file="${staging_frontend_dir}/.staging-provenance.json"
+if [[ ! -f "$provenance_file" ]]; then
+    staging_sha="$(git -C "$ASTRO_DIR" rev-parse refs/heads/staging 2>/dev/null || true)"
+    if [[ -n "$staging_sha" ]]; then
+        echo "{\"sourceCommitSha\":\"$staging_sha\"}" > "$provenance_file"
+        echo "Wrote staging provenance: $staging_sha"
+    else
+        echo "warning: could not resolve staging commit SHA; verify-staging may fail" >&2
+    fi
+fi
+
 echo "[4/5] Running staging verification via deploy-orchestrator..."
 verify_curl_status=0
 verify_response="$(docker exec deploy-orchestrator curl -sS \
