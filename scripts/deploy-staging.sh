@@ -206,7 +206,7 @@ trigger_response="$(docker exec deploy-orchestrator curl -sf \
     -X POST "http://localhost:4011/status" \
     -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
     -H "Content-Type: application/json" \
-    -d '{}')
+    -d '{}')"
 
 echo "push trigger response: $trigger_response"
 echo "waiting for push completion..."
