@@ -61,6 +61,18 @@ set -a
 . "$ENV_FILE"
 set +a
 
+# Validate required env vars are present (fail fast, once, before any work)
+missing_env=()
+for v in DOMAIN_PRODUCTION DOMAIN_WP_STAGING DOMAIN_STAGING DOMAIN_PREVIEW DOMAIN_DOCS ASTRO_BUILD_WORKDIR_HOST_DIR; do
+    if [ -z "${!v}" ]; then
+        missing_env+=("$v")
+    fi
+done
+if [ ${#missing_env[@]} -gt 0 ]; then
+    echo "error: missing required env vars in $ENV_FILE: ${missing_env[*]}" >&2
+    exit 1
+fi
+
 # Validate secret is set
 if [ -z "$ASTRO_BUILD_TRIGGER_SECRET" ]; then
     echo "error: ASTRO_BUILD_TRIGGER_SECRET not set in $ENV_FILE"
