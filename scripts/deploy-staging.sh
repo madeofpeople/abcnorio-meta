@@ -216,7 +216,7 @@ started_at="$(date +%s)"
 while true; do
     status_json="$(docker exec deploy-orchestrator curl -sf \
         -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
-        "http://localhost:4011/status")"
+        "http://localhost:4011/trigger")"
 
     push_status="$(extract_push_field "$status_json" status)"
     push_message="$(extract_push_field "$status_json" message)"
