@@ -1,3 +1,9 @@
+{
+    servers {
+        protocols h1 h2
+    }
+}
+
 localhost {
     respond "Hello, World. I don't believe this but it works"
 }
