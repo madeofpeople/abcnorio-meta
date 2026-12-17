@@ -33,8 +33,7 @@
 
 :80 {
 	@prod host {$DOMAIN_PRODUCTION}
-	@dev host {$DOMAIN_DEV}
-	@staging host {$DOMAIN_STAGING}
+	    @staging host {$DOMAIN_STAGING}
 	@preview host {$DOMAIN_PREVIEW}
 
 	@frontend_uploads {
@@ -53,14 +52,6 @@
 		file_server
 		templates
 		encode zstd gzip
-                import cache_headers
-        }
-
-        handle @dev {
-                root /srv/dev/client/
-                file_server
-                templates
-                encode zstd gzip
                 import cache_headers
         }
 
