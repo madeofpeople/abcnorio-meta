@@ -194,8 +194,8 @@ echo "==> Building abcnorio-func assets (block editor and scheduler calendar)...
 
 # --- 3. Copy env samples ---
 echo "==> Copying env samples..."
-[ -f "$SCRIPT_DIR/.env" ] || { 
-    cp "$SCRIPT_DIR/.env.sample" "$SCRIPT_DIR/.env"; echo "    created: $SCRIPT_DIR/.env"; 
+[ -f "$SCRIPT_DIR/.env" ] || {
+    cp "$SCRIPT_DIR/.env.sample" "$SCRIPT_DIR/.env"; echo "    created: $SCRIPT_DIR/.env";
     }
 [ -f "$SCRIPT_DIR/wp/runtime.env" ] || { cp "$SCRIPT_DIR/wp/runtime.env.sample" "$SCRIPT_DIR/wp/runtime.env"; echo "    created: $SCRIPT_DIR/wp/runtime.env"; }
 [ -f "$SCRIPT_DIR/wp/dev.env" ] || { cp "$SCRIPT_DIR/wp/dev.env.sample" "$SCRIPT_DIR/wp/dev.env"; echo "    created: $SCRIPT_DIR/wp/dev.env"; }
