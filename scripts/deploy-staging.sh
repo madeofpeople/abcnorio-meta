@@ -202,67 +202,10 @@ process.stdin.on("end", () => {
 ' "$field"
 }
 
-trigger_response="$(docker exec deploy-orchestrator curl -sf \
-    -X POST "http://localhost:4011/dev-tools/push-to-staging" \
-    -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
-    -H "Content-Type: application/json" \
-    -d '{"target":"staging"}')"
-
-echo "push trigger response: $trigger_response"
-echo "waiting for push completion..."
-
-started_at="$(date +%s)"
-
-while true; do
-    status_json="$(docker exec deploy-orchestrator curl -sf \
-        -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
-        "http://localhost:4011/status")"
-
-    push_status="$(extract_push_field "$status_json" status)"
-    push_message="$(extract_push_field "$status_json" message)"
-    elapsed="$(( $(date +%s) - started_at ))"
-
-    case "$push_status" in
-        done)
-            echo "push status: done (${elapsed}s)"
-            if [ -n "$push_message" ] && [ "$push_message" != "null" ]; then
-                echo "$push_message"
-                release_id="$(printf '%s' "$push_message" | sed -n 's/.*staging release \([^ ]*\) for commit.*/\1/p')"
-                if [ -n "$release_id" ]; then
-                    echo "release_id=${release_id}"
-                fi
-            fi
-            break
-            ;;
-        failed)
-            echo "push status: failed (${elapsed}s)"
-            if [ -n "$push_message" ] && [ "$push_message" != "null" ]; then
-                echo "$push_message"
-            fi
-            exit 1
-            ;;
-        running)
-            echo "push status: running (${elapsed}s)"
-            ;;
-        "")
-            echo "push status: unknown (${elapsed}s)"
-            ;;
-        *)
-            echo "push status: $push_status (${elapsed}s)"
-            ;;
-    esac
-
-    if [ "$elapsed" -ge "$MAX_WAIT_SECONDS" ]; then
-        echo "push status: timeout after ${MAX_WAIT_SECONDS}s"
-        exit 1
-    fi
-
-    sleep "$POLL_INTERVAL_SECONDS"
-done
-
-push_completed_at="$(date +%s)"
-echo "timing_push_seconds=$((push_completed_at - started_at))"
-
+# Staging frontend is deployed via docker compose (astro-staging container),
+# not via the deploy-orchestrator. The orchestrator's /dev-tools/push-to-staging
+# endpoint promotes FROM staging TO production/preview and requires target to be
+# a known deploy target (production|preview). Staging itself is not a deploy target.
 echo "[1/5] Starting astro-staging..."
 start_staging
 
