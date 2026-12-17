@@ -206,6 +206,24 @@ process.stdin.on("end", () => {
 # not via the deploy-orchestrator. The orchestrator's /dev-tools/push-to-staging
 # endpoint promotes FROM staging TO production/preview and requires target to be
 # a known deploy target (production|preview). Staging itself is not a deploy target.
+# Build/sync the Astro staging frontend into the host-mounted directory that
+# astro-staging mounts at /app/. Without package-lock.json present, the container
+# exits immediately with "no activated snapshot; run just deploy staging".
+staging_frontend_dir="${ASTRO_BUILD_WORKDIR_HOST_DIR%/}/staging-site-frontend"
+echo "Preparing Astro staging frontend at ${staging_frontend_dir}..."
+mkdir -p "${staging_frontend_dir}"
+
+rsync -a --delete --exclude='node_modules' --exclude='.astro' --exclude='dist' --exclude='build' --exclude='build-archives' "../abcnorio-astro/site-frontend/" "${staging_frontend_dir}/"
+
+if git -C "${staging_frontend_dir}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -C "${staging_frontend_dir}" checkout staging 2>/dev/null || true
+fi
+
+if [[ ! -f "${staging_frontend_dir}/package-lock.json" ]]; then
+    echo "error: package-lock.json missing in ${staging_frontend_dir}; cannot activate staging snapshot" >&2
+    exit 1
+fi
+
 echo "[1/5] Starting astro-staging..."
 start_staging
 
