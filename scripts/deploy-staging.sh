@@ -256,20 +256,7 @@ staging_stopped=0
 # read the SHA directly from the deployment status file instead.
 provenance_file="${staging_frontend_dir}/.staging-provenance.json"
 if [[ ! -f "$provenance_file" ]]; then
-    if [[ ! -f "$DEPLOYMENT_STATUS_PATH" ]]; then
-        echo "error: deployment status file not found at ${DEPLOYMENT_STATUS_PATH}" >&2
-        exit 1
-    fi
-    staging_sha="$(node -e '
-const fs = require("fs");
-try {
-  const status = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-  const sha = status?.envs?.staging?.stagingDeployment?.sourceCommitSha || "";
-  process.stdout.write(sha);
-} catch {
-  process.stdout.write("");
-}
-' "$DEPLOYMENT_STATUS_PATH")"
+    staging_sha="$(docker exec abcwpstaging cat "$DEPLOYMENT_STATUS_PATH" | grep '"sourceCommitSha"' | head -1 | sed 's/.*"sourceCommitSha"[[:space:]]*:[[:space:]]*"//;s/".*//')"
     if [[ -n "$staging_sha" ]]; then
         echo "{\"sourceCommitSha\":\"$staging_sha\"}" > "$provenance_file"
         echo "Wrote staging provenance: $staging_sha"
