@@ -121,9 +121,12 @@ start_staging() {
 assert_staging_mount() {
     local expected_source actual_source
     expected_source="$(realpath "${ASTRO_BUILD_WORKDIR_HOST_DIR%/}/staging-site-frontend")"
-    actual_source="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app"}}{{.Source}}{{end}}{{end}}' astro-staging)"
+    # Match both /app and /app/ as Docker may store the destination with or without trailing slash
+    actual_source="$(docker inspect --format '{{range .Mounts}}{{if or (eq .Destination "/app") (eq .Destination "/app/")}}{{.Source}}{{end}}{{end}}' astro-staging 2>/dev/null || true)"
     if [[ -z "$actual_source" ]]; then
         echo "error: astro-staging has no /app bind mount" >&2
+        echo "debug: docker inspect mounts output:" >&2
+        docker inspect --format '{{range .Mounts}}Destination: {{.Destination}} Source: {{.Source}}{{println}}{{end}}' astro-staging 2>/dev/null || true >&2
         exit 1
     fi
     actual_source="$(realpath "$actual_source")"
