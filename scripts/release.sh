@@ -24,7 +24,7 @@ case "$target" in
       bash scripts/update-wp-plugin.sh staging "$2"
       echo "Plugin installed. Deploying Astro staging next; a failure does not undo the plugin installation."
     fi
-    bash scripts/deploy-staging.sh
+    bash scripts/deploy-staging-simple.sh
     ;;
   preview)
     [[ $# -eq 0 ]] || { echo "Usage: just release preview" >&2; exit 1; }
