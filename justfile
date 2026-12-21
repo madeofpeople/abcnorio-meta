@@ -139,19 +139,19 @@ image-pull:
 
 # ── Builds ─────────────────────────────────────────────────────────────────────
 
-# deploy preview [release_id]: promote healthy staging commit, or restore an archived release_id
-# deploy staging: activate astro `staging` branch head with its locked webcomponents version
-# deploy production [release_id]: promote healthy staging commit, or restore an archived release_id
+# deploy preview: promote the healthy staging commit to preview
+# deploy staging: sync source and start the Astro staging container
+# deploy production: promote the healthy staging commit to production
 # Deploy the Astro frontend: just frontend deploy preview|staging|production
 [private]
-deploy target="" arg="":
+deploy target="":
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{ target }}" in
-      preview)    bash scripts/deploy-release.sh preview "{{ arg }}" ;;
-      staging)    bash scripts/deploy-staging.sh ;;
-      production) bash scripts/deploy-release.sh production "{{ arg }}" ;;
-      *) echo "Usage: just frontend deploy preview [release_id] | staging | production [release_id]" >&2; exit 1 ;;
+      preview)    bash scripts/deploy-release.sh preview ;;
+      staging)    bash scripts/deploy-staging-simple.sh ;;
+      production) bash scripts/deploy-release.sh production ;;
+      *) echo "Usage: just frontend deploy preview | staging | production" >&2; exit 1 ;;
     esac
 
 # Pin Astro and plugin lockfiles to webcomponents origin/main (review and commit both).

@@ -188,8 +188,8 @@ services:
       ASTRO_DESIGN_TOKENS_DIR: /abcnorio-webcomponents/src/design-tokens
       PROJECT_UID: ${PROJECT_UID}
       PROJECT_GID: ${PROJECT_GID}
-      PRODUCTION_BUILD_PATH: /shared/static/prod
-      PREVIEW_BUILD_PATH: /shared/static/preview
+      PRODUCTION_BUILD_PATH: ${PRODUCTION_BUILD_PATH:-/shared/static/prod}
+      PREVIEW_BUILD_PATH: ${PREVIEW_BUILD_PATH:-/shared/static/preview}
       STAGING_UPLOADS_DIR: /staging-uploads
       STAGING_HEALTH_URL: http://abcwpstaging/wp-json/
       STAGING_FRONTEND_HEALTH_URL: http://astro-staging:3033/robots.txt

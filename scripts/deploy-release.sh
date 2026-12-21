@@ -3,121 +3,133 @@ set -euo pipefail
 
 META_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="$META_DIR/.env"
+readonly POLL_INTERVAL_SECONDS=2
+readonly MAX_WAIT_SECONDS=600
 
-TARGET="${1:?Usage: scripts/deploy-release.sh <target> <release_id>}"
-RELEASE_ID="${2:-}"
+TARGET="${1:-}"
+case "$TARGET" in
+  production)
+    BUILD_PATH_ENV=PRODUCTION_BUILD_PATH
+    ;;
+  preview)
+    BUILD_PATH_ENV=PREVIEW_BUILD_PATH
+    ;;
+  *)
+    echo "Invalid target: ${TARGET:-<missing>} (expected: preview|production)" >&2
+    exit 1
+    ;;
+esac
 
-if [[ "$TARGET" != "production" && "$TARGET" != "preview" ]]; then
-  echo "Invalid target: $TARGET (expected: preview|production)" >&2
+if [[ ! -f "$ENV_FILE" ]]; then
+  echo "error: required env file not found: $ENV_FILE" >&2
   exit 1
 fi
 
-if [[ -z "${ASTRO_BUILD_TRIGGER_SECRET:-}" ]]; then
-  if [[ ! -f "$ENV_FILE" ]]; then
-    echo "ERROR: Missing required env file: $ENV_FILE" >&2
-    exit 1
+set -a
+# shellcheck source=/dev/null
+source "$ENV_FILE"
+set +a
+
+missing=0
+for name in ASTRO_BUILD_TRIGGER_SECRET "$BUILD_PATH_ENV"; do
+  if [[ -z "${!name:-}" ]]; then
+    echo "error: missing required env var in $ENV_FILE: $name" >&2
+    missing=1
   fi
-  # shellcheck source=/dev/null
-  source "$ENV_FILE"
-fi
-
-: "${ASTRO_BUILD_TRIGGER_SECRET:?ASTRO_BUILD_TRIGGER_SECRET not set}"
-
-ORCHESTRATOR_PORT="${ORCHESTRATOR_PORT:-4011}"
-ORCHESTRATOR_CONTAINER="${ORCHESTRATOR_CONTAINER:-deploy-orchestrator}"
-
-if [[ -z "$RELEASE_ID" ]]; then
-  fetch_status() {
-    docker exec "$ORCHESTRATOR_CONTAINER" curl -sf \
-      -H "Authorization: Bearer ${ASTRO_BUILD_TRIGGER_SECRET}" \
-      "http://localhost:${ORCHESTRATOR_PORT}/status"
-  }
-
-  status_field() {
-    local json="$1"
-    local field="$2"
-    printf '%s' "$json" | node -e '
-let data = "";
-process.stdin.on("data", (chunk) => (data += chunk));
-process.stdin.on("end", () => {
-  const parsed = JSON.parse(data);
-  const root = parsed?.data ?? parsed;
-  const value = root?.[process.argv[1]];
-  process.stdout.write(value === null || value === undefined ? "" : String(value));
-});
-' "$field"
-  }
-
-  before_status="$(fetch_status)"
-  before_started="$(status_field "$before_status" started)"
-  log_since="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-  response="$(docker exec "$ORCHESTRATOR_CONTAINER" curl -sf \
-    -X POST "http://localhost:${ORCHESTRATOR_PORT}/promote-staging" \
-    -H "Authorization: Bearer ${ASTRO_BUILD_TRIGGER_SECRET}" \
-    -H "Content-Type: application/json" \
-    -d "{\"target\":\"${TARGET}\"}")"
-  printf '%s\n' "$response"
-  promoted_sha="$(printf '%s' "$response" | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const j=JSON.parse(s);process.stdout.write(String(j?.data?.source_commit_sha||""));});')"
-  [[ "$promoted_sha" =~ ^[a-f0-9]{40}$ ]] || {
-    echo "Promotion response did not include a full staged commit SHA" >&2
-    exit 1
-  }
-  echo "promoting_staging_sha=$promoted_sha"
-
-  docker logs --follow --since "$log_since" "$ORCHESTRATOR_CONTAINER" &
-  log_pid=$!
-  cleanup_logs() {
-    if [[ -n "$log_pid" ]]; then
-      if kill -0 "$log_pid" 2>/dev/null; then
-        kill "$log_pid" 2>/dev/null || :
-      fi
-      wait "$log_pid" 2>/dev/null || :
-    fi
-  }
-  trap cleanup_logs EXIT
-
-  poll_interval="${POLL_INTERVAL_SECONDS:-2}"
-  max_wait="${MAX_WAIT_SECONDS:-3600}"
-  started_at="$SECONDS"
-  while (( SECONDS - started_at < max_wait )); do
-    if [[ -n "$log_pid" ]] && ! kill -0 "$log_pid" 2>/dev/null; then
-      if wait "$log_pid"; then
-        echo "Warning: orchestrator log stream ended; still waiting for deployment status." >&2
-      else
-        echo "Warning: orchestrator log stream failed; still waiting for deployment status." >&2
-      fi
-      log_pid=""
-    fi
-    current_status="$(fetch_status)"
-    current_state="$(status_field "$current_status" status)"
-    current_target="$(status_field "$current_status" target)"
-    current_started="$(status_field "$current_status" started)"
-    current_exit="$(status_field "$current_status" exitCode)"
-    current_message="$(status_field "$current_status" message)"
-
-    if [[ "$current_target" == "$TARGET" && -n "$current_started" && "$current_started" != "$before_started" ]]; then
-      case "$current_state" in
-        done)
-          echo "$TARGET promotion completed from staged commit."
-          exit 0
-          ;;
-        failed)
-          echo "$TARGET promotion failed (exit ${current_exit:-unknown}): ${current_message:-no details}" >&2
-          exit 1
-          ;;
-      esac
-    fi
-    sleep "$poll_interval"
-  done
-
-  echo "Timed out waiting for $TARGET promotion after ${max_wait}s." >&2
+done
+if [[ "$missing" -ne 0 ]]; then
   exit 1
 fi
 
-response="$(docker exec "$ORCHESTRATOR_CONTAINER" curl -sf \
-  -X POST "http://localhost:${ORCHESTRATOR_PORT}/restore" \
-  -H "Authorization: Bearer ${ASTRO_BUILD_TRIGGER_SECRET}" \
-  -H "Content-Type: application/json" \
-  -d "{\"target\":\"${TARGET}\",\"release_id\":\"${RELEASE_ID}\"}")"
+ORCHESTRATOR_URL="${ORCHESTRATOR_URL:-http://127.0.0.1:${ORCHESTRATOR_PORT:-4011}}"
+ORCHESTRATOR_URL="${ORCHESTRATOR_URL%/}"
 
+if ! curl -fsS --max-time 5 "$ORCHESTRATOR_URL/health" >/dev/null; then
+  echo "error: orchestrator is not reachable at $ORCHESTRATOR_URL/health" >&2
+  exit 1
+fi
+
+if ! response="$(curl -fsS --max-time 30 \
+  -X POST "$ORCHESTRATOR_URL/promote-staging" \
+  -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
+  -H "Content-Type: application/json" \
+  -d "{\"target\":\"$TARGET\"}")"; then
+  echo "error: orchestrator rejected the $TARGET promotion request" >&2
+  exit 1
+fi
 printf '%s\n' "$response"
+
+fetch_runtime() {
+  curl -fsS --max-time 10 \
+    -H "Authorization: Bearer $ASTRO_BUILD_TRIGGER_SECRET" \
+    "$ORCHESTRATOR_URL/status"
+}
+
+runtime_status() {
+  node -e '
+    let input = "";
+    process.stdin.on("data", (chunk) => (input += chunk));
+    process.stdin.on("end", () => {
+      const parsed = JSON.parse(input);
+      const runtime = parsed?.runtime;
+      if (!runtime || typeof runtime !== "object") {
+        throw new Error("status response is missing runtime state");
+      }
+      process.stdout.write(String(runtime.status || ""));
+    });
+  '
+}
+
+runtime_target() {
+  node -e '
+    let input = "";
+    process.stdin.on("data", (chunk) => (input += chunk));
+    process.stdin.on("end", () => {
+      const parsed = JSON.parse(input);
+      const runtime = parsed?.runtime;
+      if (!runtime || typeof runtime !== "object") {
+        throw new Error("status response is missing runtime state");
+      }
+      process.stdout.write(String(runtime.target || ""));
+    });
+  '
+}
+
+runtime_failure_message() {
+  node -e '
+    let input = "";
+    process.stdin.on("data", (chunk) => (input += chunk));
+    process.stdin.on("end", () => {
+      const parsed = JSON.parse(input);
+      const runtime = parsed?.runtime || {};
+      const exitCode = runtime.exitCode ?? "unknown";
+      const message = runtime.message || "no details";
+      process.stdout.write(`${exitCode}: ${message}`);
+    });
+  '
+}
+
+started_at="$SECONDS"
+while (( SECONDS - started_at < MAX_WAIT_SECONDS )); do
+  status_payload="$(fetch_runtime)"
+  current_status="$(printf '%s' "$status_payload" | runtime_status)"
+  current_target="$(printf '%s' "$status_payload" | runtime_target)"
+
+  if [[ "$current_target" == "$TARGET" ]]; then
+    case "$current_status" in
+      done)
+        echo "$TARGET promotion completed."
+        exit 0
+        ;;
+      failed)
+        echo "error: $TARGET promotion failed: $(printf '%s' "$status_payload" | runtime_failure_message)" >&2
+        exit 1
+        ;;
+    esac
+  fi
+
+  sleep "$POLL_INTERVAL_SECONDS"
+done
+
+echo "error: timed out waiting for $TARGET promotion after ${MAX_WAIT_SECONDS}s" >&2
+exit 1

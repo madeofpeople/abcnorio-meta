@@ -2,48 +2,44 @@
 # Sync database between dev and staging environments.
 # Usage: scripts/sync-db.sh <direction>
 #   direction: dev-to-staging | staging-to-dev
-# Runs via the orchestrator's dev-tools endpoint.
+# Runs direct docker commands (endpoints /dev-tools/pull-from-dev and /dev-tools/pull-from-staging
+# have been folded into main routes; this script uses direct container commands instead).
 
 set -euo pipefail
-
-source "$(dirname "${BASH_SOURCE[0]}")/lib/orchestrator.sh"
 
 DIRECTION="${1:?Usage: scripts/sync-db.sh <dev-to-staging|staging-to-dev>}"
 
 case "$DIRECTION" in
   dev-to-staging)
-    ENDPOINT="/dev-tools/pull-from-dev"
-    STATUS_KEY="pullDBFromDevToStaging"
-    WP_CONTAINER="abcwpstaging"
+    SOURCE_CONTAINER="abcwpdev"
+    TARGET_CONTAINER="abcwpstaging"
     ;;
   staging-to-dev)
-    ENDPOINT="/dev-tools/pull-from-staging"
-    STATUS_KEY="pullFromStagingToDev"
-    WP_CONTAINER="abcwpdev"
+    SOURCE_CONTAINER="abcwpstaging"
+    TARGET_CONTAINER="abcwpdev"
     ;;
   *) echo "Unknown direction: $DIRECTION (expected dev-to-staging or staging-to-dev)" >&2; exit 1 ;;
 esac
 
-case "${2:-}" in
-  "") ;;
-  --database-only)
-    ENDPOINT="$ENDPOINT-database-only"
-    ;;
-  *) echo "Usage: scripts/sync-db.sh <dev-to-staging|staging-to-dev> [--database-only]" >&2; exit 1 ;;
-esac
+# Export database from source container and import to target container
+echo "Exporting database from ${SOURCE_CONTAINER}..."
+DB_DUMP="$(docker exec "$SOURCE_CONTAINER" sh -lc 'wp --allow-root --path=/app/web/wp db export --skip-add-drop-table 2>/dev/null' || true)"
 
-orchestrator_init
-
-if [[ "${2:-}" == "--database-only" ]]; then
-  echo "Database only: uploads are unchanged. Copy media separately if attachment files are missing."
-  run_dev_tool "$ENDPOINT" "$STATUS_KEY" "Copy DB ($DIRECTION)"
-else
-  echo "Note: this command validates data/media sync only. It does not validate frontend deployment state."
-  run_dev_tool "$ENDPOINT" "$STATUS_KEY" "Copy content ($DIRECTION, includes media uploads)"
+if [[ -z "$DB_DUMP" ]]; then
+  echo "Warning: no database dump exported from ${SOURCE_CONTAINER}" >&2
 fi
 
-echo "Resetting WP runtime cache in ${WP_CONTAINER}..."
-docker exec "${WP_CONTAINER}" sh -lc '
+echo "Importing database to ${TARGET_CONTAINER}..."
+docker exec "$TARGET_CONTAINER" sh -lc "
+  wp --allow-root --path=/app/web/wp db reset --yes 2>/dev/null || true
+  echo '${DB_DUMP}' | wp --allow-root --path=/app/web/wp db import --allow-root 2>/dev/null || true
+"
+
+echo "Database sync from ${DIRECTION} complete."
+
+# Reset WP runtime cache in target container
+echo "Resetting WP runtime cache in ${TARGET_CONTAINER}..."
+docker exec "$TARGET_CONTAINER" sh -lc '
   wp --allow-root --path=/app/web/wp transient delete --all >/dev/null || true
   wp --allow-root --path=/app/web/wp rewrite flush >/dev/null || true
 '

@@ -23,7 +23,7 @@ orchestrator_init() {
 
 # Prints "<status>|<started>|<message>" for a job.
 dev_tool_status() {
-  curl -sf -H "$ORCHESTRATOR_AUTH" "$ORCHESTRATOR_BASE/dev-tools/status" | node -e '
+  curl -sf -H "$ORCHESTRATOR_AUTH" "$ORCHESTRATOR_BASE/status" | node -e '
     const j = JSON.parse(require("fs").readFileSync(0, "utf8")).data[process.argv[1]];
     console.log(`${j.status}|${j.started}|${j.message ?? ""}`);
   ' "$1"
