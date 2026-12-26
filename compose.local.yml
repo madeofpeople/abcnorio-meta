@@ -2,10 +2,53 @@
 # (scripts/local-setup.sh does this). The server's .env never sets it, so server behavior is unchanged.
 services:
   astro-dev:
+    build:
+      context: ${ASTRO_SITE_DIR}
+      dockerfile: Dockerfile
+      args:
+        SHARED_GID: ${PROJECT_GID}
+        SHARED_GROUP: ${PROJECT_GROUP}
+    container_name: astro-dev
+    user: root
+    restart: on-failure
+    mem_limit: 750m
+    command:
+      - bash
+      - -c
+      - |
+        umask 0002
+        cd /app
+        if [[ ! -f package-lock.json ]]; then
+          echo "[astro-dev] no activated snapshot; run just deploy dev"
+          exit 0
+        fi
+        if [[ ! -x node_modules/.bin/astro ]]; then npm ci; fi
+        npm run dev:docker
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3033/robots.txt"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     environment:
       ALLOWED_HOSTS: Thiagos-MacBook-Pro.local,thiagos-macbook-pro.local
-    ports: !override
-      - "[::]:${DEV_ASTRO_PORT}:3033" # - 0.0.0.0:${DEV_ASTRO_PORT}:3033
+      DEV_CMS_FETCH: http://abcwpdev/
+      MODE: development
+      ASTRO_RUNTIME_CONTAINER: '1'
+      ASTRO_WEBCOMPONENTS_SOURCE_DIR: /app/node_modules/abcnorio-webcomponents
+      ASTRO_DESIGN_TOKENS_DIR: /app/node_modules/abcnorio-webcomponents/src/design-tokens
+      DEV_SEARCH_API: ${DEV_SEARCH_API}
+      FORMS_SUBMIT_ENDPOINT: ${DOMAIN_DEV_CMS}wp-json/abcnorio/v1/forms/submit
+    ports:
+      - "[::]:${DEV_ASTRO_PORT}:3033"
+      - 127.0.0.1:3033:3033
+    volumes:
+      - ${ASTRO_BUILD_WORKDIR_HOST_DIR}/dev-site-frontend:/app/
+    depends_on:
+      - deploy-orchestrator
+    networks:
+      - abcnorio_net_proxy
+      - abcnorio_net_orchestrator
 
   abcwpdev:
     environment:
