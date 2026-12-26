@@ -208,7 +208,7 @@ echo "==> Installing deploy orchestrator dependencies..."
 install_webcomponents_dependencies
 
 echo "==> Generating abcnorio-func Composer autoloader..."
-(cd "$WORKSPACE_ROOT/abcnorio-func" && composer install --no-dev --optimize-autoloader)
+(cd "$WORKSPACE_ROOT/abcnorio-func" && composer update --no-dev --optimize-autoloader --no-interaction)
 
 echo "==> Building abcnorio-func assets (block editor and scheduler calendar)..."
 (cd "$WORKSPACE_ROOT/abcnorio-func" && npm ci && ABCNORIO_COMPONENTS_DIST_SOURCE="$WORKSPACE_ROOT/abcnorio-webcomponents/dist" npm run build)
