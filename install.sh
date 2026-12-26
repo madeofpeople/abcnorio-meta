@@ -20,11 +20,20 @@ if [[ $# -gt 1 ]]; then
 fi
 
 # Repo URLs. Edit here if this machine should install forks instead.
-REPO_ASTRO="git@github.com:madeofpeople/abcnorio-astro.git"
-REPO_FUNC="git@github.com:madeofpeople/abcnorio-func.git"
-REPO_ORCHESTRATOR="git@github.com:madeofpeople/abcnorio-orchestrator.git"
-REPO_DOCS="git@github.com:madeofpeople/abcnorio-docs.git"
-REPO_WEBCOMPONENTS="git@github.com:madeofpeople/abcnorio-webcomponents.git"
+# Repo URLs - must be set via environment or .env (no hardcoded defaults)
+REPO_ASTRO="${REPO_ASTRO:-}"
+REPO_FUNC="${REPO_FUNC:-}"
+REPO_ORCHESTRATOR="${REPO_ORCHESTRATOR:-}"
+REPO_DOCS="${REPO_DOCS:-}"
+REPO_WEBCOMPONENTS="${REPO_WEBCOMPONENTS:-}"
+
+# Validate repo URLs are configured
+if [ -z "$REPO_ASTRO" ] || [ -z "$REPO_FUNC" ] || [ -z "$REPO_ORCHESTRATOR" ] || [ -z "$REPO_DOCS" ] || [ -z "$REPO_WEBCOMPONENTS" ]; then
+    echo "==> Error: All repository URLs must be configured." >&2
+    echo "    Set them in abcnorio-meta/.env or export before running install." >&2
+    echo "    Required: REPO_ASTRO REPO_FUNC REPO_ORCHESTRATOR REPO_DOCS REPO_WEBCOMPONENTS" >&2
+    exit 1
+fi
 
 SHARED_UID=1000
 SHARED_GID=2000
@@ -164,7 +173,14 @@ echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.co
     | sudo tee /etc/apt/sources.list.d/nodesource.list >/dev/null
 sudo apt-get update
 sudo apt-get install -y nodejs
-node -e 'const [major, minor, patch] = process.versions.node.split(".").map(Number); if (major !== 22 || minor < 23 || (minor === 23 && patch < 4)) { console.error("Node.js 22 >=22.23.4 required; found " + process.versions.node); process.exit(1); }'
+# Node.js version check - support Node.js 20 LTS and above
+# Use semver-inspired check that's future-proof
+NODE_MAJOR=$(node -e 'console.log(parseInt(process.versions.node.split(".")[0]))')
+if [ "$NODE_MAJOR" -lt 20 ]; then
+    echo "==> Error: Node.js >= 20.0.0 required; found $(node -v)" >&2
+    echo "    Edit abcnorio-meta/.env or reinstall Node.js if needed." >&2
+    exit 1
+fi
 npm --version
 
 # --- 2. Clone sibling repos ---
@@ -201,6 +217,34 @@ echo "==> Copying env samples..."
 [ -f "$SCRIPT_DIR/wp/dev.env" ] || { cp "$SCRIPT_DIR/wp/dev.env.sample" "$SCRIPT_DIR/wp/dev.env"; echo "    created: $SCRIPT_DIR/wp/dev.env"; }
 [ -f "$SCRIPT_DIR/wp/staging.env" ] || { cp "$SCRIPT_DIR/wp/staging.env.sample" "$SCRIPT_DIR/wp/staging.env"; echo "    created: $SCRIPT_DIR/wp/staging.env"; }
 [ -f "$WORKSPACE_ROOT/abcnorio-orchestrator/.env" ] || { cp "$WORKSPACE_ROOT/abcnorio-orchestrator/.env.sample" "$WORKSPACE_ROOT/abcnorio-orchestrator/.env"; echo "    created: $WORKSPACE_ROOT/abcnorio-orchestrator/.env"; }
+
+# --- Validate .env files ---
+load_compose_env
+
+# Check that .env has been configured (was created from sample or already existed)
+if [ ! -s "$SCRIPT_DIR/.env" ]; then
+    echo "==> Error: $SCRIPT_DIR/.env is empty or missing critical values." >&2
+    echo "    This file was created from .env.sample - please edit it with proper values." >&2
+    echo "    Required at minimum: DB_HOST, DB_NAME, DB_USER, WP_URL, and salts." >&2
+    exit 1
+fi
+
+# Quick check for commonly-missing WP env vars
+grep -q '^DB_HOST=' "$SCRIPT_DIR/.env" || {
+    echo "==> Warning: DB_HOST not set in $SCRIPT_DIR/.env" >&2
+    echo "    Edit $SCRIPT_DIR/.env and set DB_HOST before continuing." >&2
+    exit 1
+}
+grep -q '^DB_NAME=' "$SCRIPT_DIR/.env" || {
+    echo "==> Warning: DB_NAME not set in $SCRIPT_DIR/.env" >&2
+    echo "    Edit $SCRIPT_DIR/.env and set DB_NAME before continuing." >&2
+    exit 1
+}
+grep -q '^DB_USER=' "$SCRIPT_DIR/.env" || {
+    echo "==> Warning: DB_USER not set in $SCRIPT_DIR/.env" >&2
+    echo "    Edit $SCRIPT_DIR/.env and set DB_USER before continuing." >&2
+    exit 1
+}
 mkdir -p "$SCRIPT_DIR/build/astro/build-archives"
 
 # --- 4. Single-source Astro contract ---
@@ -236,9 +280,16 @@ bash "$SCRIPT_DIR/scripts/setup-swap.sh"
 # -- 6b. Install rootless docker
 bash "$SCRIPT_DIR/scripts/setup-rootless-docker.sh"
 
+# Normalize DOCKER_HOST: prefer .bashrc setting (from setup-rootless-docker.sh), fallback to default
+if grep -q '^DOCKER_HOST=' ~/.bashrc 2>/dev/null; then
+    export DOCKER_HOST="$(grep '^DOCKER_HOST=' ~/.bashrc | cut -d= -f2-)"
+else
+    export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
+fi
+
 # -- 7. Bring stack up
+print_line
 echo "==> Bringing stack up (full rebuild)..."
-export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
 if [[ "$NO_DEV" == true ]]; then
     (cd "$SCRIPT_DIR" && COMPOSE_PROFILES= docker compose up -d --build)
     bash "$SCRIPT_DIR/scripts/seed-install.sh" --no-dev

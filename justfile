@@ -130,6 +130,10 @@ media action *args:
 dev-local:
     node scripts/plugin-dev.mjs
 
+# Development stack helpers
+dev-up:
+    bash scripts/dev-up.sh
+
 # ── Internal stack operations ──────────────────────────────────────────────────
 
 # Pull the pinned image: services only (mariadb, caddy) and restart; does not touch built services
