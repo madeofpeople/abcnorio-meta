@@ -139,7 +139,7 @@ ensure_headless_theme_active() {
     fi
 
     if ! bash "$SCRIPT_DIR/scripts/wp.sh" "$env" theme is-installed headless >/dev/null 2>&1; then
-        echo "==> $env missing headless theme; rerun: bash scripts/bedrock-bootstrap.sh" >&2
+        echo "==> $env missing headless theme; rerun: bash \"$SCRIPT_DIR/scripts/bedrock-bootstrap.sh\"" >&2
         return
     fi
 
@@ -174,6 +174,19 @@ if [ "$NODE_MAJOR" -lt 20 ]; then
     exit 1
 fi
 npm --version
+
+# --- 6. Host swap (OOM safety valve for builds) - moved earlier for build safety
+bash "$SCRIPT_DIR/scripts/setup-swap.sh"
+
+# --- 6b. Install rootless docker
+bash "$SCRIPT_DIR/scripts/setup-rootless-docker.sh"
+
+# Normalize DOCKER_HOST: prefer .bashrc setting (from setup-rootless-docker.sh), fallback to default
+if grep -q '^DOCKER_HOST=' ~/.bashrc 2>/dev/null; then
+    export DOCKER_HOST="$(grep '^DOCKER_HOST=' ~/.bashrc | cut -d= -f2-)"
+else
+    export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
+fi
 
 # --- 2. Clone sibling repos ---
 echo "==> Cloning sibling repos..."
@@ -280,12 +293,6 @@ fi
 echo "==> Applying deterministic uploads permissions contract..."
 apply_upload_permissions_contract
 
-# -- 6. Host swap (OOM safety valve for builds)
-bash "$SCRIPT_DIR/scripts/setup-swap.sh"
-
-# -- 6b. Install rootless docker
-bash "$SCRIPT_DIR/scripts/setup-rootless-docker.sh"
-
 # Normalize DOCKER_HOST: prefer .bashrc setting (from setup-rootless-docker.sh), fallback to default
 if grep -q '^DOCKER_HOST=' ~/.bashrc 2>/dev/null; then
     export DOCKER_HOST="$(grep '^DOCKER_HOST=' ~/.bashrc | cut -d= -f2-)"
@@ -294,7 +301,7 @@ else
 fi
 
 # -- 7. Bring stack up
-print_line
+echo "----------------------------------------"
 echo "==> Bringing stack up (full rebuild)..."
 if [[ "$NO_DEV" == true ]]; then
     (cd "$SCRIPT_DIR" && COMPOSE_PROFILES= docker compose up -d --build)

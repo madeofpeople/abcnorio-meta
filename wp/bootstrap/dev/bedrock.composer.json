@@ -17,7 +17,14 @@
     }
   ],
   "keywords": [
-    "bedrock", "composer", "roots", "wordpress-composer", "wordpress", "wp-composer", "wp-config", "wp"
+    "bedrock",
+    "composer",
+    "roots",
+    "wordpress-composer",
+    "wordpress",
+    "wp-composer",
+    "wp-config",
+    "wp"
   ],
   "support": {
     "issues": "https://github.com/roots/bedrock/issues",
@@ -32,6 +39,10 @@
         "wp-plugin/*",
         "wp-theme/*"
       ]
+    },
+    {
+      "type": "artifact",
+      "url": "../../plugin-artifacts/"
     },
     {
       "type": "vcs",
@@ -53,7 +64,8 @@
     "wp-plugin/fluent-smtp": "^2.2",
     "wp-plugin/login-as-user": "^1.6",
     "wp-plugin/mailchimp": "^2.1",
-    "wp-plugin/svg-support": "^2.6"
+    "wp-plugin/svg-support": "^2.6",
+    "madeofpeople/abcnorio-func": "1.26.0"
   },
   "require-dev": {
     "laravel/pint": "^1.27",
