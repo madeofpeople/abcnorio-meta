@@ -27,14 +27,6 @@ REPO_ORCHESTRATOR="${REPO_ORCHESTRATOR:-}"
 REPO_DOCS="${REPO_DOCS:-}"
 REPO_WEBCOMPONENTS="${REPO_WEBCOMPONENTS:-}"
 
-# Validate repo URLs are configured
-if [ -z "$REPO_ASTRO" ] || [ -z "$REPO_FUNC" ] || [ -z "$REPO_ORCHESTRATOR" ] || [ -z "$REPO_DOCS" ] || [ -z "$REPO_WEBCOMPONENTS" ]; then
-    echo "==> Error: All repository URLs must be configured." >&2
-    echo "    Set them in abcnorio-meta/.env or export before running install." >&2
-    echo "    Required: REPO_ASTRO REPO_FUNC REPO_ORCHESTRATOR REPO_DOCS REPO_WEBCOMPONENTS" >&2
-    exit 1
-fi
-
 SHARED_UID=1000
 SHARED_GID=2000
 SHARED_GROUP="abcnorio"
@@ -220,6 +212,20 @@ echo "==> Copying env samples..."
 
 # --- Validate .env files ---
 load_compose_env
+
+# Validate repo URLs are configured
+echo $REPO_ASTRO;
+echo $REPO_FUNC;
+echo $REPO_ORCHESTRATOR;
+echo $REPO_WEBCOMPONENTS;
+echo $REPO_DOCS;
+
+if [ -z "$REPO_ASTRO" ] || [ -z "$REPO_FUNC" ] || [ -z "$REPO_ORCHESTRATOR" ] || [ -z "$REPO_DOCS" ] || [ -z "$REPO_WEBCOMPONENTS" ]; then
+    echo "==> Error: All repository URLs must be configured." >&2
+    echo "    Set them in abcnorio-meta/.env or export before running install." >&2
+    echo "    Required: REPO_ASTRO REPO_FUNC REPO_ORCHESTRATOR REPO_DOCS REPO_WEBCOMPONENTS" >&2
+    exit 1
+fi
 
 # Check that .env has been configured (was created from sample or already existed)
 if [ ! -s "$SCRIPT_DIR/.env" ]; then
