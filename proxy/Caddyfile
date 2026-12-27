@@ -35,6 +35,7 @@ localhost {
 
 # Static Site - web
 {$DOMAIN_PRODUCTION} {
+	tls internal
 	encode gzip br
     @health path /_healthz
     respond @health "ok:abcnorio" 200
@@ -44,6 +45,7 @@ localhost {
 
 # Wordpress - staging
 {$DOMAIN_WP_STAGING} {
+	tls internal
 	encode gzip br
     # Health check
     @health path /_healthz
@@ -70,8 +72,24 @@ localhost {
     }
 }
 
+# Wordpress - dev
+{$DOMAIN_WP_DEV} {
+	tls internal
+	encode gzip br
+    # Health check
+    @health path /_healthz
+    respond @health "ok:abcwpdev" 200
+
+    # xmlrpc is unused; system.multicall allows many password guesses per request
+    @xmlrpc path /xmlrpc.php /wp/xmlrpc.php
+    respond @xmlrpc 404
+
+    reverse_proxy abcwpdev:80
+}
+
 # Frontend - staging
 {$DOMAIN_STAGING} {
+	tls internal
 	encode gzip br
     @health path /_healthz
     respond @health "ok:staging" 200
@@ -88,6 +106,7 @@ localhost {
 
 # Static Site - preview
 {$DOMAIN_PREVIEW} {
+	tls internal
 	encode gzip br
     @health path /_healthz
     respond @health "ok:preview" 200
@@ -98,6 +117,7 @@ localhost {
 
 # Starlight docs
 {$DOMAIN_DOCS} {
+	tls internal
 	encode gzip br
     @health path /_healthz
     respond @health "ok:docs" 200
