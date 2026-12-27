@@ -3,7 +3,7 @@
 services:
   astro-dev:
     build:
-      context: ${ASTRO_SITE_DIR}
+      context: ${ASTRO_HOST_ROOT}
       dockerfile: Dockerfile
       args:
         SHARED_GID: ${PROJECT_GID}
