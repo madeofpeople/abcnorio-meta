@@ -274,6 +274,7 @@ services:
       - ${STAGING_HOST_ROOT}Caddyfile:/etc/caddy/Caddyfile:ro
       - ${STAGING_HOST_ROOT}bedrock:/app
       - ${ASTRO_BUILD_ARCHIVE_HOST_DIR}:/app/backups:ro
+      - ${STAGING_HOST_ROOT}bedrock/web/app/uploads:/app/web/app/uploads
     networks:
       - abcnorio_net_orchestrator
       - abcnorio_net_proxy
@@ -310,6 +311,8 @@ services:
       - abcnorio_net_orchestrator
       - abcnorio_net_proxy
       - abcnorio_net_db
+    volumes:
+      - ${DEV_HOST_ROOT}bedrock/web/app/uploads:/app/web/app/uploads
   mariadb:
     image: mariadb:11.4
     container_name: mariadb
