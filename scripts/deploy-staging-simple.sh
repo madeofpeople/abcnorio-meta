@@ -47,13 +47,8 @@ if [[ ! -d "$STAGING_DIR" ]]; then
   echo "error: staging directory not found: $STAGING_DIR" >&2
   exit 1
 fi
-if [[ ! -f "$STAGING_DIR/package-lock.json" ]]; then
-  echo "error: package-lock.json not found in staging directory: $STAGING_DIR" >&2
-  exit 1
-fi
 if ! command -v docker >/dev/null 2>&1; then
   echo "error: docker is required" >&2
-  exit 1
 fi
 
 echo "Syncing Astro staging frontend to ${STAGING_DIR}..."
@@ -65,6 +60,11 @@ rsync -a --delete \
   --exclude='build-archives' \
   "../abcnorio-astro/site-frontend/" \
   "${STAGING_DIR}/"
+
+if [[ ! -f "$STAGING_DIR/package-lock.json" ]]; then
+  echo "error: package-lock.json not found in staging directory: $STAGING_DIR" >&2
+  exit 1
+fi
 
 if docker inspect astro-staging >/dev/null 2>&1; then
   staging_stopped=1
