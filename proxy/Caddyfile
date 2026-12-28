@@ -72,21 +72,6 @@ localhost {
     }
 }
 
-# Wordpress - dev
-{$DOMAIN_WP_DEV} {
-	tls internal
-	encode gzip br
-    # Health check
-    @health path /_healthz
-    respond @health "ok:abcwpdev" 200
-
-    # xmlrpc is unused; system.multicall allows many password guesses per request
-    @xmlrpc path /xmlrpc.php /wp/xmlrpc.php
-    respond @xmlrpc 404
-
-    reverse_proxy abcwpdev:80
-}
-
 # Frontend - staging
 {$DOMAIN_STAGING} {
 	tls internal
